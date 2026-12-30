@@ -7,7 +7,7 @@ This Github Repository is geared towards teaching you USB standards, and then im
 
 ## Required Materials
 
-All levels: Raspberry Pi Pico (1 or 2)
+All levels: Raspberry Pi Pico (Any kind)
 
 Level 1: N/A
 
@@ -20,34 +20,45 @@ Level 3: Everything in level 2 except replace a breadboard with a perfboard
 
 This section will give you a code baseline, along with the neccesary knowledge of USB Standards to understand everything detailed in this project. First off, we will use MicroPython for the pi pico, let's go ahead and set that up before we get in the nitty-gritty of the standards
 
-## Setting up micropython
+## Setting up micropython and base example code
 
-### TO-DO
+### TO-DO: setting micropython, get example code from micropython repo
 
 ## USB Standards Pt. 1
 
 First off, this is probably the heftiest of all sections as the USB 3.0 Standards Manual is 650 pages. Don't let this scare you off as we do not need close to as many of these pages. We only require information on what data to send through our USB port. First off, every USB device is different. The U in USB stands for Universal after all. The question is, how do we make the same computer port allow devices ranging from mice, to phone chargers. The answer to that question is descriptors. When a USB device is first plugged into a computer, it sends the computer its descriptors. The descriptors lay out everything about the USB device. This is where we tell the computer that our keyboard is, well, a keyboard. 
 
-### USB Decriptors
+### Device Decriptor
 
 There are many different kinds of descriptors. Each descriptor is a list of parameters which are normally visuallized as hexadecimal numbers (For example: 0x1B or 0xFF). I would suggest pulling up a table or decimal to hexadecimal conversion calculator whether you know how the hex numbering system works or not. The first descriptor that is on every single USB device is called the device descriptor. The device descriptor lays out the main broad strokes of of the USB device, and then each different descriptor gets more and more specific.
 
-Each descriptor will be shown using a table, as it is the simplest way to learn each parameter used. Each table is a more beginner friendly version of the tables listed on the [Beyondlogic](https://www.beyondlogic.org/usbnutshell/usb5.shtml) website
+Each descriptor will be shown using a table, as it is the simplest way to learn each parameter used. Each table is a more beginner friendly version of the tables listed on the [Beyondlogic](https://www.beyondlogic.org/usbnutshell/usb5.shtml) website. 
 
-| Parameter Name | Size  (Bytes) | Description |
-| -------------- | ------------- | ----------- |
-| bLength        | 1             | The size of the descriptor, in bytes. Always 18 bytes |
-| bDescriptorType | 1            | This tells the computer what kind of descriptor this is, a device descriptor is represented with "0x01" |
-| bcdUSB         | 2             | The USB Specification number. In our case 2.00 which is repersented with "0x00 0x02" |
-| bDeviceClass   | 1             | The class of the USB device, we will use "0x00" as the class we need is defined in another descriptor |
-| bDeviceSubClass | 1            | The subclass of the USB device, we will use "0x00" for the same reason the class is "0x00 |
-| bDeviceProtocol | 1            | The protocol code of the USB device, it is paired with the class and subclass, so we will also set this to "0x00" |
-| bMaxPacketSize | 1             | Max packet size for endpoint zero. We will discuss what this is in greater detail later |
-| idVendor       | 2             | This is the ID of the company that created the device. For example, Sony has the Vendor ID of "0x05 0x4C" |
-| idProduct      | 2             | This is the ID of the product set by the company who created it. For example, a PS3 controller has the ID of "0x02 0x68" |
-| bcdDevice      | 2             | This is the release number of the device. It represents the highest version of USB it supports. For example USB 2.00 |
-| iManufacturer  | 1             | This is the index of the Manufacturer in the String Descriptor. We will further discuss this descriptor later |
-| iProduct       | 1             | This is the index of the Product name in the String Descriptor. We will further discuss this descriptor later |
-| iSerialNumber  | 1             | This is the index of the Serial Number in the String Descriptor. We will further discuss this descriptor later |
-| bNumConfigurations | 1         | Number of possible configurations. This keyboard will always work the same no matter what so we will set it to "0x01 |
+Do not try and memorize or fully understand these tables yet, as they start to make more sense when we put them into code. It is recommended to use these tables as a reference when writing your own descriptors.
 
+| Parameter Name     | Size  (Bytes) | Description                                                                                                                         |
+| --------------     | ------------- | -----------                                                                                                                         |
+| bLength            | 1             | The size of the descriptor, in bytes. Always 18 bytes                                                                               |
+| bDescriptorType    | 1             | This tells the computer what kind of descriptor this is, a device descriptor is represented with "0x01"                             |
+| bcdUSB             | 2             | The USB Specification number. In our case 2.00 which is repersented with "0x00 0x02"                                                |
+| bDeviceClass*      | 1             | The class of the USB device, we will use "0x00" as the class we need is defined in another descriptor                               |
+| bDeviceSubClass    | 1             | The subclass of the USB device, we will use "0x00" for the same reason the class is "0x00                                           |
+| bDeviceProtocol    | 1             | The protocol code of the USB device, it is paired with the class and subclass, so we will also set this to "0x00"                   |
+| bMaxPacketSize     | 1             | Max packet size for endpoint zero. We will discuss what this is in greater detail later. The valid sizes are 8, 16, 32, 64          |
+| idVendor           | 2             | This is the ID of the company that created the device. For example, Sony has the Vendor ID of "0x4C 0x05"                           |
+| idProduct          | 2             | This is the ID of the product set by the company who created it. For example, a PS3 controller has the ID of "0x68 0x02"            |
+| bcdDevice          | 2             | This is the release number of the device. It represents the highest version of USB it supports. For example USB 2.00 or "0x00 0x02" |
+| iManufacturer      | 1             | This is the index of the Manufacturer in the String Descriptor. We will further discuss this descriptor later                       |
+| iProduct           | 1             | This is the index of the Product name in the String Descriptor. We will further discuss this descriptor later                       |
+| iSerialNumber      | 1             | This is the index of the Serial Number in the String Descriptor. We will further discuss this descriptor later                      |
+| bNumConfigurations | 1             | Number of possible configurations. This keyboard will always work the same no matter what so we will set it to "0x01"               |
+
+*If you are curious of all classes able to be defined in this descriptor, visit [this page](https://www.usb.org/defined-class-codes) on the USB.org website. All Valid classes in this descriptor are listed as "Device" or "Both" in the "Descriptor Usage" column.
+
+Normally we would be able to move onto the next descriptor, but it requires some more background information which will be detailed in the next section.
+
+### HID, Endpoints, Interfaces, Oh My
+
+Let's start with the easiest topic to wrap your head around. An HID device, otherwise known as a Human Interface Device. These are USB devices that gives the computer data based on what you, the user, do. For example, mice tell the computer to move the cursor when you move the physical mouse. Keyboards tell the computer to put letters in the search bar when you type.
+
+Endpoints will take a little more effort to understand. Endpoints are specifc, logical points when can send our data through. Essentially, we can setup multiple endpoints and they all send data or take data their own unique way. There are four kinds of endpoints. Although we will only use 2, it is important we know all of them for future devices. The four types and a brief summary for each one is listed below.
