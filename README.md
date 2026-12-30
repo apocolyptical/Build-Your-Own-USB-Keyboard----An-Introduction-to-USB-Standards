@@ -62,3 +62,13 @@ Normally we would be able to move onto the next descriptor, but it requires some
 Let's start with the easiest topic to wrap your head around. An HID device, otherwise known as a Human Interface Device. These are USB devices that gives the computer data based on what you, the user, do. For example, mice tell the computer to move the cursor when you move the physical mouse. Keyboards tell the computer to put letters in the search bar when you type.
 
 Endpoints will take a little more effort to understand. Endpoints are specifc, logical points when can send our data through. Essentially, we can setup multiple endpoints and they all send data or take data their own unique way. There are four kinds of endpoints. Although we will only use 2, it is important we know all of them for future devices. The four types and a brief summary for each one is listed below.
+
+#### Endpoint/Transfer Types
+
+You may see me use "endpoint" and "transfer" interchangably in this section. This is because we define each type of endpoint by how they transfer data. So for example, Control Endpoint (Which we will get into soon) transfers data using a control transfer.
+
+##### Control Endpoint / Endpoint Zero
+
+Remember earlier in the device descriptor table where I had mentioned an endpoint zero? This is what it is. Every USB device is required to have an endpoint zero, and it is always a control endpoint. Endpoint zero is used for setup when the USB device is first plugged into the computer. The computer will ask for the device's descriptors, and the computer will the setup the device from there. For example, if the USB device is a mouse, the computer will then intialize the device as a mouse on the computer-side. The computer will then listen to the mouse, and move accordingly. But how exactly does it send that data through? This is where we learn how a control transfer actually sends data.
+
+A control transfer is the most complex of all transfers because it comes in three stages: the setup stage, the data stage, and the status stage.
