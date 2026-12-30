@@ -36,4 +36,18 @@ Each descriptor will be shown using a table, as it is the simplest way to learn 
 
 | Parameter Name | Size  (Bytes) | Description |
 | -------------- | ------------- | ----------- |
-| bLength        | 1             | This is the size of the descriptor, in bytes. Usually 18 bytes |
+| bLength        | 1             | The size of the descriptor, in bytes. Always 18 bytes |
+| bDescriptorType | 1            | This tells the computer what kind of descriptor this is, a device descriptor is represented with "0x01" |
+| bcdUSB         | 2             | The USB Specification number. In our case 2.00 which is repersented with "0x00 0x02" |
+| bDeviceClass   | 1             | The class of the USB device, we will use "0x00" as the class we need is defined in another descriptor |
+| bDeviceSubClass | 1            | The subclass of the USB device, we will use "0x00" for the same reason the class is "0x00 |
+| bDeviceProtocol | 1            | The protocol code of the USB device, it is paired with the class and subclass, so we will also set this to "0x00" |
+| bMaxPacketSize | 1             | Max packet size for endpoint zero. We will discuss what this is in greater detail later |
+| idVendor       | 2             | This is the ID of the company that created the device. For example, Sony has the Vendor ID of "0x05 0x4C" |
+| idProduct      | 2             | This is the ID of the product set by the company who created it. For example, a PS3 controller has the ID of "0x02 0x68" |
+| bcdDevice      | 2             | This is the release number of the device. It represents the highest version of USB it supports. For example USB 2.00 |
+| iManufacturer  | 1             | This is the index of the Manufacturer in the String Descriptor. We will further discuss this descriptor later |
+| iProduct       | 1             | This is the index of the Product name in the String Descriptor. We will further discuss this descriptor later |
+| iSerialNumber  | 1             | This is the index of the Serial Number in the String Descriptor. We will further discuss this descriptor later |
+| bNumConfigurations | 1         | Number of possible configurations. This keyboard will always work the same no matter what so we will set it to "0x01 |
+
