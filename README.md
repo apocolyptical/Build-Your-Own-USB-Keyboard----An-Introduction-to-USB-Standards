@@ -65,7 +65,7 @@ Do not try and memorize or fully understand these tables yet, as they start to m
 
 As the device descriptor is a string of bytes, we will use an array, then type cast it to a bytes object. Let's go down the list of all paramters for the device descriptor and see what we will need to enter for each one.
 
-bLength: As stated in the table, this is always set to 0x12.
+<ins>bLength:</ins> As stated in the table, this is always set to 0x12.
 
 bDescriptorType: As stated in the table, this is set to 0x01.
 
