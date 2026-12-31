@@ -24,7 +24,7 @@ With you pi pico, hold the white "BOOTSEL" button on the board and plug it up. T
 
 Although there are multiple ways to edit micropython code, I would suggest using the micropico extension on VS Code. If this does not work for you, you can do your own research on a text editor that more suits your needs.
 
-If using micropico on VS Code, on a new folder use the keybind Ctrl + Shift + P. From here type in "Micropico: Initialize Micropico Project." This will give you all the neccesary files to start coding your own keyboard.
+If using micropico on VS Code, on a new folder use the keybind Ctrl + Shift + P. From here type in "Micropico: Initialize Micropico Project." This will give you all the neccesary files to start coding your own keyboard. We only need to make one change. That is to create a "boot.py" file if it is not found, and delete the "main.py" file if it was created during initialized. This allows us to set up everything for the USB device before it even fully boots up, leading to a smoother intialization.
 
 Keep you editor open as we will be adding/editing code throughout the process.
 
@@ -46,10 +46,10 @@ Do not try and memorize or fully understand these tables yet, as they start to m
 | --------------     | ------------- | -----------                                                                                                                         |
 | bLength            | 1             | The size of the descriptor, in bytes. Always 18 bytes or 0x12                                                                       |
 | bDescriptorType    | 1             | This tells the computer what kind of descriptor this is, a device descriptor is represented with "0x01"                             |
-| bcdUSB             | 2             | The USB Specification number. In our case 2.00 which is repersented with "0x00 0x02"                                                |
-| bDeviceClass*      | 1             | The class of the USB device, we will use "0x00" as the class we need is defined in another descriptor                               |
-| bDeviceSubClass    | 1             | The subclass of the USB device, we will use "0x00" for the same reason the class is "0x00                                           |
-| bDeviceProtocol    | 1             | The protocol code of the USB device, it is paired with the class and subclass, so we will also set this to "0x00"                   |
+| bcdUSB             | 2             | The USB Specification number. In our case 2.00                                                                                      |
+| bDeviceClass*      | 1             | The class of the USB device                                                                                                         |
+| bDeviceSubClass    | 1             | The subclass of the USB device.                                                                                                     |
+| bDeviceProtocol    | 1             | The protocol code of the USB device, it is paired with the class and subclass.                                                      |
 | bMaxPacketSize     | 1             | Max packet size for endpoint zero. We will discuss what this is in greater detail later. The valid sizes are 8, 16, 32, 64          |
 | idVendor           | 2             | This is the ID of the company that created the device. For example, Sony has the Vendor ID of "0x4C 0x05"                           |
 | idProduct          | 2             | This is the ID of the product set by the company who created it. For example, a PS3 controller has the ID of "0x68 0x02"            |
@@ -57,14 +57,67 @@ Do not try and memorize or fully understand these tables yet, as they start to m
 | iManufacturer      | 1             | This is the index of the Manufacturer in the String Descriptor. We will further discuss this descriptor later                       |
 | iProduct           | 1             | This is the index of the Product name in the String Descriptor. We will further discuss this descriptor later                       |
 | iSerialNumber      | 1             | This is the index of the Serial Number in the String Descriptor. We will further discuss this descriptor later                      |
-| bNumConfigurations | 1             | Number of possible configurations. This keyboard will always work the same no matter what so we will set it to "0x01"               |
+| bNumConfigurations | 1             | Number of possible configurations.                                                                                                  |
 
 *If you are curious of all classes able to be defined in this descriptor, visit [this page](https://www.usb.org/defined-class-codes) on the USB.org website. All Valid classes in this descriptor are listed as "Device" or "Both" in the "Descriptor Usage" column.
 
 #### Device Descriptor Code
 
+As the device descriptor is a string of bytes, we will use an array, then type cast it to a bytes object. Let's go down the list of all paramters for the device descriptor and see what we will need to enter for each one.
+
+bLength: As stated in the table, this is always set to 0x12.
+
+bDescriptorType: As stated in the table, this is set to 0x01.
+
+bcdUsb: This parameter is two bytes long. The numbers after the decimal go first, and the number before goes after. So, to make 2.00, we will write 0x00 and 0x02.
+
+bDeviceClass: The class we need is actually specified in a later descriptor. So, we can just use 0x00 for this descriptor.
+
+bDeviceSubClass: As we have no class set for this descriptor, we will also set the subclass to 0x00
+
+bDeviceProtocol: As the protocol is paired with the class and subclass, we will also set this to 0x00
+
+bMaxPacketSize: While we will learn what endpoint zero is later. This just defines that if a packet is too large in that endpoint, we will split it up into multiple. This isn't super important for what we need, so we just can use 0x40.
+
+idVendor: 
+
+idProduct:
+
+bcdDevice: This parameter is two bytes long. We can just state that the keyboard can use up to USB 2.00, so we will write 0x00 and 0x02.
+
+iManufacturer: While we have not gotten to this descriptor, it is generally a descriptor of names. This paramter says what index in the descriptor the manufacturer name is. Let's not make this complicated and just start at 0x00.
+
+iProduct: This is the same as iManufacturer except it is the index of the product name. Let's just keep counting up from here and write 0x01.
+
+iSerialNumber: This is the same as the last 2, except it is the index of a serial number. Let's keep counting and use 0x02.
+
+bNumConfiguration: This is the number of configurations a USB device has. Sometimes a device will work differently when plugged in. For example, in some devices it can be powered by the USB port, but in others it prefers using its batteries. Our keyboard will work the same no matter what it is plugged into so we can use 0x01.
+
+The final variable should look like this.
+
 ```python
-hello
+_desc_dev = bytes(
+    [
+        0x12,  # bLength
+        0x01,  # bDescriptorType: Device
+        0x00,
+        0x02,  # USB version: 2.00
+        0x00,  # bDeviceClass: vendor
+        0x00,  # bDeviceSubClass
+        0x00,  # bDeviceProtocol
+        0x40,  # bMaxPacketSize
+        VID & 0xFF,
+        VID >> 8 & 0xFF,  # VID
+        PID & 0xFF,
+        PID >> 8 & 0xFF,  # PID
+        0x00,
+        0x01,  # bcdDevice: 1.00
+        0x00,  # iManufacturer
+        0x01,  # iProduct
+        0x02,  # iSerialNumber
+        0x01,  # bNumConfigurations: 1
+    ]
+)
 ```
 
 Normally we would be able to move onto the next descriptor, but it requires some more background information which will be detailed in the next section.
