@@ -38,7 +38,7 @@ Do not try and memorize or fully understand these tables yet, as they start to m
 
 | Parameter Name     | Size  (Bytes) | Description                                                                                                                         |
 | --------------     | ------------- | -----------                                                                                                                         |
-| bLength            | 1             | The size of the descriptor, in bytes. Always 18 bytes                                                                               |
+| bLength            | 1             | The size of the descriptor, in bytes. Always 18 bytes or 0x12                                                                       |
 | bDescriptorType    | 1             | This tells the computer what kind of descriptor this is, a device descriptor is represented with "0x01"                             |
 | bcdUSB             | 2             | The USB Specification number. In our case 2.00 which is repersented with "0x00 0x02"                                                |
 | bDeviceClass*      | 1             | The class of the USB device, we will use "0x00" as the class we need is defined in another descriptor                               |
@@ -57,18 +57,75 @@ Do not try and memorize or fully understand these tables yet, as they start to m
 
 Normally we would be able to move onto the next descriptor, but it requires some more background information which will be detailed in the next section.
 
-### HID, Endpoints, Interfaces, Oh My
+### Endpoints
 
-Let's start with the easiest topic to wrap your head around. An HID device, otherwise known as a Human Interface Device. These are USB devices that gives the computer data based on what you, the user, do. For example, mice tell the computer to move the cursor when you move the physical mouse. Keyboards tell the computer to put letters in the search bar when you type.
-
-Endpoints will take a little more effort to understand. Endpoints are specifc, logical points when can send our data through. Essentially, we can setup multiple endpoints and they all send data or take data their own unique way. There are four kinds of endpoints. Although we will only use 2, it is important we know all of them for future devices. The four types and a brief summary for each one is listed below.
+Endpoints will take a little bit of effort to understand. Endpoints are specifc, logical points when can send our data through. Essentially, we can setup multiple endpoints and they all send data or take data their own unique way. There are four kinds of endpoints. Although we will only use 2, it is important we know all of them for future devices. The four types and a brief summary for each one is listed below.
 
 #### Endpoint/Transfer Types
 
-You may see me use "endpoint" and "transfer" interchangably in this section. This is because we define each type of endpoint by how they transfer data. So for example, Control Endpoint (Which we will get into soon) transfers data using a control transfer.
+You may see me use "endpoint" and "transfer" interchangably in this section. This is because we define each type of endpoint by how they transfer data. So for example, Control Endpoint (Which we will get into soon) transfers data using a control transfer. Due to the complexity of the endpoints, each explanation will be an oversimplification of everything that really goes on during a transfer. Just enough information to get us by for this project. After finishing your keyboard (or before if you're feeling spicy) I would suggest reading over the "Endpoint Types" page on the beyond logic website [here](https://www.beyondlogic.org/usbnutshell/usb5.shtml) .
 
 ##### Control Endpoint / Endpoint Zero
 
 Remember earlier in the device descriptor table where I had mentioned an endpoint zero? This is what it is. Every USB device is required to have an endpoint zero, and it is always a control endpoint. Endpoint zero is used for setup when the USB device is first plugged into the computer. The computer will ask for the device's descriptors, and the computer will the setup the device from there. For example, if the USB device is a mouse, the computer will then intialize the device as a mouse on the computer-side. The computer will then listen to the mouse, and move accordingly. But how exactly does it send that data through? This is where we learn how a control transfer actually sends data.
 
-A control transfer is the most complex of all transfers because it comes in three stages: the setup stage, the data stage, and the status stage.
+A control transfer is the most complex of all transfers because it comes in three stages: the setup stage, the data stage, and the status stage. An crude oversimplification of the setup stage is that it accomplishes two main goals. The computer sends a setup packet which states the kind of request the transfer is, and the last packet is sent from the USB device. The last packet states whether the USB got all information needed from the previous packets. TO-DO: MAKE THIS MAKE MORE SENSE
+
+The next stage, the data stage is actually optional. Included in one of the packets sent in the setup stage is data stating how much data is being sent. If the amount of data exceeds the maximum packet size set in the previous device descriptor, this will be sent in multiple packets. The sending device can send what's called a NAK packet, this means that there is no data to send, but everything is working.
+
+The final stage is the status stage. The receiving device can send one of three packets: An ACK packet, which states everything went smoothly and the device is ready to continue, A STALL packet which states an error has occured, or a NAK packet, which states that the device is still processing and to check back in later.
+
+##### Interrupt Endpoint
+
+The easiest way to explain an interrupt transfer, is that it is URGENT. Interrupt transfers are what keyboards use to state that a key has been pressed/released. What makes interrupt transfers important is that they can occur when needed. The computer will poll, or look for one every so often, but it does not require a response everytime. This allows the keyboard to only tell the computer the state of the keys (pressed or not pressed) when it changes, instead of 50 times a second. It's simply more efficient. 
+
+When the computer polls the data for an interrupt endpoint, if there is data to send, the USB device will send it. If data is sent successfully, the computer will send an ACK packet stating everything worked. If no data was sent, the the computer responds with a NAK packet. If an error occured, a STALL is sent.
+
+##### Isochronous Endpoint
+
+TO-DO
+
+##### Bulk Endpoint
+
+TO-DO
+
+##### Endpoints Summary
+
+There are multiple endpoints used for sending different kinds of data. When it comes to remembering what ACK, NAK, and STALL mean, always remember: ACK is a successful transfer, NAK is usually no data or something is unfinished, and STALL is an error.
+
+### Interfaces
+
+Think of an interface as a group of endpoints. Many USB devices can actually work like multiple USB devices. For example, a device could act as a mouse, and a keyboard. This would require two interfaces. Each interface would have their own group of endpoints. One with the endpoints a mouse would use, and one with endpoints a keyboard would use. Think of each interface as what device the computer thinks the USB device is. Our keyboard will have one interface which defines it as a keyboard. Each interface has its own descriptor which details what kind of device it is, along with its endpoints. We will learn more about the descriptors soon.
+
+### HID (Human Interface Devices)
+
+Let's start with the easiest topic to wrap your head around. An HID device, otherwise known as a Human Interface Device. These are USB devices that gives the computer data based on what you, the user, do. For example, mice tell the computer to move the cursor when you move the physical mouse. Keyboards tell the computer to put letters in the search bar when you type.
+
+HID devices also have their own descriptor (yes this is getting redundant). We will go over this later. 
+
+### Configuration Descriptor
+
+The final parameter in the device descriptor is the number of configurations. You need to write as many configuration descriptors as there are configurations. For example, if the number of configurations is set to 0x02 or 2, then we need 2 separate configuration descriptors. A more beginner friendly table is laid out below similar to the device descriptor.
+
+#### Configuration Hierarchy
+
+Think of the descriptors like a tree. The device descriptor is the tree trunk. The tree then splits off into branches. Each branch is a configuration descriptor. Each branch has twigs that branch off of that and so on. If you hear mention of a configuration hierarchy, that means the configuration descriptor, as well as all descriptors that succeed it, or "twigs that branch off of the configuration descriptor branch." THE DEVICE DESCRIPTOR IS NOT INCLUDED IN THE CONFIGURATION HIERARCHY. This is because the configuration hierarchy is almost like every full configuration, it includes the main configuration descriptor, as well as all of the endpoint descriptors, etc, that is encompasses. 
+
+#### Configuration Descriptor Table
+
+TO-DO MAKE SURE THESE ARE TRUE WHEN MY PI STOPS ACTING UP
+
+| Parameter Name      | Size  (Bytes) | Description                                                                                                                         |
+| --------------      | ------------- | -----------                                                                                                                         |
+| bLength             | 1             | The size of the descriptor, in bytes. Always 9 bytes or 0x09                                                                        |
+| bDescriptorType     | 1             | This tells the computer what kind of descriptor this is, a configuration descriptor is represented with "0x02"                      |
+| wTotalLength        | 2             | Size of configuration hierarchy. Not all hierarchies have the same descriptors so this is not one specific number like "bLength"    |
+| bNumInterfaces      | 1             | This is the number of interfaces. Each interface has it's own descriptor which we will define separately                            |
+| bConfigurationValue | 1             | Whatever number you set, is the number the computer will use to select this configuration. This can be anything from 0x00 to 0xFF   |
+| iConfiguration      | 1             | This is the index of the configuration description in the String Descriptor. We will further discuss this descriptor later          |
+| bmAttributes*       | 1             | This sets the many power settings of the USB device, this will be explained further under the table                                 |
+| bMaxPower           | 1             | This is the max amount of power the device drains in mA. This is in increments of 2 to a max of 500. For example, 0x08 is 16 mA     |
+
+*Think of the number you enter in the bmAttributes paramter as a byte. bits 0 - 4 are set to 0 as they are reserved. Bit 5 defines if remote wakeup is enabled. Bit 6 defines if the device is self powered. Bit 7 is a legacy setting for USB 1 and is now always set to 1.
+
+Remote wakeup allows the device to wake up the computer when it is suspended.
