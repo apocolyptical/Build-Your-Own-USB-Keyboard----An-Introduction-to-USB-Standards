@@ -4,7 +4,6 @@
 
 This Github Repository is geared towards teaching you USB standards, and then implementing it to create a keyboard. From here you should have the necessary knowledge to create many basic USB HID (We'll get into what that means later) devices. This tutorial requires you to have a good grasp of python basics, but does not require prior knowledge of USB standards. The project will be separated into 3 "levels," the levels are separated by the materials at your disposal. The specific matreials are listed in the "Required Materials" section.
 
-
 ## Required Materials
 
 All levels: Raspberry Pi Pico (Any kind)
@@ -15,24 +14,31 @@ Level 2: Wires, Buttons, Diodes, Breadboard
 
 Level 3: Everything in level 2 except replace a breadboard with a perfboard
 
-
 ## All levels
 
 This section will give you a code baseline, along with the neccesary knowledge of USB Standards to understand everything detailed in this project. First off, we will use MicroPython for the pi pico, let's go ahead and set that up before we get in the nitty-gritty of the standards
 
-## Setting up micropython and base example code
+## Setting up micropython
 
-### TO-DO: setting micropython, get example code from micropython repo
+With you pi pico, hold the white "BOOTSEL" button on the board and plug it up. The board should appear as a drive on your computer. Visit the [Micropython website](https://micropython.org/download/RPI_PICO/) and download the latest .uf2 file from the site. You can now click and drag the .uf2 file into the pico's storage drive. Congratulations, you now have micropython!
+
+Although there are multiple ways to edit micropython code, I would suggest using the micropico extension on VS Code. If this does not work for you, you can do your own research on a text editor that more suits your needs.
+
+If using micropico on VS Code, on a new folder use the keybind Ctrl + Shift + P. From here type in "Micropico: Initialize Micropico Project." This will give you all the neccesary files to start coding your own keyboard.
+
+Keep you editor open as we will be adding/editing code throughout the process.
 
 ## USB Standards Pt. 1
 
-First off, this is probably the heftiest of all sections as the USB 3.0 Standards Manual is 650 pages. Don't let this scare you off as we do not need close to as many of these pages. We only require information on what data to send through our USB port. First off, every USB device is different. The U in USB stands for Universal after all. The question is, how do we make the same computer port allow devices ranging from mice, to phone chargers. The answer to that question is descriptors. When a USB device is first plugged into a computer, it sends the computer its descriptors. The descriptors lay out everything about the USB device. This is where we tell the computer that our keyboard is, well, a keyboard. 
+First off, this is probably the heftiest of all sections as the USB 3.0 Standards Manual is 650 pages. Don't let this scare you off as we do not need close to as many of these pages. We only require information on what data to send through our USB port. First off, every USB device is different. The U in USB stands for Universal after all. The question is, how do we make the same computer port allow devices ranging from mice, to phone chargers. The answer to that question is descriptors. When a USB device is first plugged into a computer, it sends the computer its descriptors. The descriptors lay out everything about the USB device. This is where we tell the computer that our keyboard is, well, a keyboard.
 
 ### Device Decriptor
 
 There are many different kinds of descriptors. Each descriptor is a list of parameters which are normally visuallized as hexadecimal numbers (For example: 0x1B or 0xFF). I would suggest pulling up a table or decimal to hexadecimal conversion calculator whether you know how the hex numbering system works or not. The first descriptor that is on every single USB device is called the device descriptor. The device descriptor lays out the main broad strokes of of the USB device, and then each different descriptor gets more and more specific.
 
-Each descriptor will be shown using a table, as it is the simplest way to learn each parameter used. Each table is a more beginner friendly version of the tables listed on the [Beyondlogic](https://www.beyondlogic.org/usbnutshell/usb5.shtml) website. 
+Each descriptor will be shown using a table, as it is the simplest way to learn each parameter used. Each table is a more beginner friendly version of the tables listed on the [Beyondlogic](https://www.beyondlogic.org/usbnutshell/usb5.shtml) website.
+
+#### Device Descriptor Table
 
 Do not try and memorize or fully understand these tables yet, as they start to make more sense when we put them into code. It is recommended to use these tables as a reference when writing your own descriptors.
 
@@ -54,6 +60,12 @@ Do not try and memorize or fully understand these tables yet, as they start to m
 | bNumConfigurations | 1             | Number of possible configurations. This keyboard will always work the same no matter what so we will set it to "0x01"               |
 
 *If you are curious of all classes able to be defined in this descriptor, visit [this page](https://www.usb.org/defined-class-codes) on the USB.org website. All Valid classes in this descriptor are listed as "Device" or "Both" in the "Descriptor Usage" column.
+
+#### Device Descriptor Code
+
+```python
+hello
+```
 
 Normally we would be able to move onto the next descriptor, but it requires some more background information which will be detailed in the next section.
 
@@ -77,7 +89,7 @@ The final stage is the status stage. The receiving device can send one of three 
 
 ##### Interrupt Endpoint
 
-The easiest way to explain an interrupt transfer, is that it is URGENT. Interrupt transfers are what keyboards use to state that a key has been pressed/released. What makes interrupt transfers important is that they can occur when needed. The computer will poll, or look for one every so often, but it does not require a response everytime. This allows the keyboard to only tell the computer the state of the keys (pressed or not pressed) when it changes, instead of 50 times a second. It's simply more efficient. 
+The easiest way to explain an interrupt transfer, is that it is URGENT. Interrupt transfers are what keyboards use to state that a key has been pressed/released. What makes interrupt transfers important is that they can occur when needed. The computer will poll, or look for one every so often, but it does not require a response everytime. This allows the keyboard to only tell the computer the state of the keys (pressed or not pressed) when it changes, instead of 50 times a second. It's simply more efficient.
 
 When the computer polls the data for an interrupt endpoint, if there is data to send, the USB device will send it. If data is sent successfully, the computer will send an ACK packet stating everything worked. If no data was sent, the the computer responds with a NAK packet. If an error occured, a STALL is sent.
 
@@ -99,9 +111,9 @@ Think of an interface as a group of endpoints. Many USB devices can actually wor
 
 ### HID (Human Interface Devices)
 
-Let's start with the easiest topic to wrap your head around. An HID device, otherwise known as a Human Interface Device. These are USB devices that gives the computer data based on what you, the user, do. For example, mice tell the computer to move the cursor when you move the physical mouse. Keyboards tell the computer to put letters in the search bar when you type.
+Let's start with the easiest topic to wrap your head around. An HID device, otherwise known as a Human Interface Device. These are USB devices that gives the computer data based on what you, the user, do. For example, mice tell the computer to move the cursor when you move the physical mouse. Keyboards tell the computer to put letters in the search bar when you type. The HID specification document can be found [here](https://usb.org/sites/default/files/hid1_11.pdf) .
 
-HID devices also have their own descriptor (yes this is getting redundant). We will go over this later. 
+HID devices also have their own descriptor (yes this is getting redundant). We will go over this later.
 
 ### Configuration Descriptor
 
@@ -109,23 +121,44 @@ The final parameter in the device descriptor is the number of configurations. Yo
 
 #### Configuration Hierarchy
 
-Think of the descriptors like a tree. The device descriptor is the tree trunk. The tree then splits off into branches. Each branch is a configuration descriptor. Each branch has twigs that branch off of that and so on. If you hear mention of a configuration hierarchy, that means the configuration descriptor, as well as all descriptors that succeed it, or "twigs that branch off of the configuration descriptor branch." THE DEVICE DESCRIPTOR IS NOT INCLUDED IN THE CONFIGURATION HIERARCHY. This is because the configuration hierarchy is almost like every full configuration, it includes the main configuration descriptor, as well as all of the endpoint descriptors, etc, that is encompasses. 
+Think of the descriptors like a tree. The device descriptor is the tree trunk. The tree then splits off into branches. Each branch is a configuration descriptor. Each branch has twigs that branch off of that and so on. If you hear mention of a configuration hierarchy, that means the configuration descriptor, as well as all descriptors that succeed it, or "twigs that branch off of the configuration descriptor branch." THE DEVICE DESCRIPTOR IS NOT INCLUDED IN THE CONFIGURATION HIERARCHY. This is because the configuration hierarchy is almost like every full configuration, it includes the main configuration descriptor, as well as all of the endpoint descriptors, etc, that is encompasses.
 
 #### Configuration Descriptor Table
 
 TO-DO MAKE SURE THESE ARE TRUE WHEN MY PI STOPS ACTING UP
 
-| Parameter Name      | Size  (Bytes) | Description                                                                                                                         |
-| --------------      | ------------- | -----------                                                                                                                         |
-| bLength             | 1             | The size of the descriptor, in bytes. Always 9 bytes or 0x09                                                                        |
-| bDescriptorType     | 1             | This tells the computer what kind of descriptor this is, a configuration descriptor is represented with "0x02"                      |
-| wTotalLength        | 2             | Size of configuration hierarchy. Not all hierarchies have the same descriptors so this is not one specific number like "bLength"    |
-| bNumInterfaces      | 1             | This is the number of interfaces. Each interface has it's own descriptor which we will define separately                            |
-| bConfigurationValue | 1             | Whatever number you set, is the number the computer will use to select this configuration. This can be anything from 0x00 to 0xFF   |
-| iConfiguration      | 1             | This is the index of the configuration description in the String Descriptor. We will further discuss this descriptor later          |
-| bmAttributes*       | 1             | This sets the many power settings of the USB device, this will be explained further under the table                                 |
-| bMaxPower           | 1             | This is the max amount of power the device drains in mA. This is in increments of 2 to a max of 500. For example, 0x08 is 16 mA     |
+| Parameter Name      | Size  (Bytes) | Description                                                                                                                       |
+| --------------      | ------------- | -----------                                                                                                                       |
+| bLength             | 1             | The size of the descriptor, in bytes. Always 9 bytes or 0x09                                                                      |
+| bDescriptorType     | 1             | This tells the computer what kind of descriptor this is, a configuration descriptor is represented with "0x02"                    |
+| wTotalLength        | 2             | Size of configuration hierarchy. Not all hierarchies have the same descriptors so this is not one specific number like "bLength"  |
+| bNumInterfaces      | 1             | This is the number of interfaces. Each interface has it's own descriptor which we will define separately                          |
+| bConfigurationValue | 1             | Whatever number you set, is the number the computer will use to select this configuration. This can be anything from 0x00 to 0xFF |
+| iConfiguration      | 1             | This is the index of the configuration description in the String Descriptor. We will further discuss this descriptor later        |
+| bmAttributes*       | 1             | This sets the many power settings of the USB device, this will be explained further under the table                               |
+| bMaxPower           | 1             | This is the max amount of power the device drains in mA. This is in increments of 2 to a max of 500. For example, 0x08 is 16 mA   |
 
 *Think of the number you enter in the bmAttributes paramter as a byte. bits 0 - 4 are set to 0 as they are reserved. Bit 5 defines if remote wakeup is enabled. Bit 6 defines if the device is self powered. Bit 7 is a legacy setting for USB 1 and is now always set to 1.
 
 Remote wakeup allows the device to wake up the computer when it is suspended.
+
+### Interface Descriptor
+
+The interface descriptor is the next descriptor in the configuration hierarchy. The amount of interface descriptors is decided by the "bNumInterfaces" parameter in the configuration descriptor. The interface descriptor is shown below.
+
+#### Interface Descriptor Table
+
+| Parameter Name      | Size  (Bytes) | Description                                                                                                                         |
+| --------------      | ------------- | -----------                                                                                                                         |
+| bLength             | 1             | The size of the descriptor, in bytes. Always 9 bytes or 0x09                                                                        |
+| bDescriptorType     | 1             | This tells the computer what kind of descriptor this is, an interface descriptor is represented with "0x04"                         |
+| bInterfaceNumber    | 1             | This is number of the interface. The first interface is 0x01, the next is 0x02 and so on                                            |
+| bAlternateSetting*  | 1             | This specifies an alternate setting/interface. See below for the possible settings.                                                 |
+| bDescriptorType     | 1             | This tells the computer what kind of descriptor this is, an interface descriptor is represented with "0x04"                         |
+| bNumEndpoint        | 1             | This is the amount of endpoints in the interface                                                                                    |
+| bInterfaceClass     | 1             | The class of the USB device, we will use "0x03" as this is the HID device class as shown in the class codes page on the USB website |
+| bInterfaceSubClass  | 1             | The subclass of the USB device, we will use "0x00" as the only subclass for HID devices is unneeded for a keyboard.                 |
+| bInterfaceProtocol  | 1             | The protocol code of the USB device, the protocol code for a keyboard is 0x01.                                                      |
+| iInterface          | 1             | This is the index of the Serial Number in the String Descriptor. We will further discuss this descriptor later                      |
+
+*If you have two descriptors but only need one at a time, you can use the bAlternateSetting parameter. Think of it like changing the settings. A computer can change the descriptor needed as it sees fit. For a keyboard, we have no need for this setting so we always set it to 0x00.
