@@ -67,31 +67,31 @@ As the device descriptor is a string of bytes, we will use an array, then type c
 
 <ins>bLength:</ins> As stated in the table, this is always set to 0x12.
 
-bDescriptorType: As stated in the table, this is set to 0x01.
+<ins>bDescriptorType:</ins> As stated in the table, this is set to 0x01.
 
-bcdUsb: This parameter is two bytes long. The numbers after the decimal go first, and the number before goes after. So, to make 2.00, we will write 0x00 and 0x02.
+<ins>bcdUsb:</ins> This parameter is two bytes long. The numbers after the decimal go first, and the number before goes after. So, to make 2.00, we will write 0x00 and 0x02.
 
-bDeviceClass: The class we need is actually specified in a later descriptor. So, we can just use 0x00 for this descriptor.
+<ins>bDeviceClass:</ins> The class we need is actually specified in a later descriptor. So, we can just use 0x00 for this descriptor.
 
-bDeviceSubClass: As we have no class set for this descriptor, we will also set the subclass to 0x00
+<ins>bDeviceSubClass:</ins> As we have no class set for this descriptor, we will also set the subclass to 0x00
 
-bDeviceProtocol: As the protocol is paired with the class and subclass, we will also set this to 0x00
+<ins>bDeviceProtocol:</ins> As the protocol is paired with the class and subclass, we will also set this to 0x00
 
-bMaxPacketSize: While we will learn what endpoint zero is later. This just defines that if a packet is too large in that endpoint, we will split it up into multiple. This isn't super important for what we need, so we just can use 0x40.
+<ins>bMaxPacketSize:</ins> While we will learn what endpoint zero is later. This just defines that if a packet is too large in that endpoint, we will split it up into multiple. This isn't super important for what we need, so we just can use 0x40.
 
-idVendor: 
+<ins>idVendor:</ins>
 
-idProduct:
+<ins>idProduct:</ins>
 
-bcdDevice: This parameter is two bytes long. We can just state that the keyboard can use up to USB 2.00, so we will write 0x00 and 0x02.
+<ins>bcdDevice:</ins> This parameter is two bytes long. We can just state that the keyboard can use up to USB 2.00, so we will write 0x00 and 0x02.
 
-iManufacturer: While we have not gotten to this descriptor, it is generally a descriptor of names. This paramter says what index in the descriptor the manufacturer name is. Let's not make this complicated and just start at 0x00.
+<ins>iManufacturer:</ins> While we have not gotten to this descriptor, it is generally a descriptor of names. This paramter says what index in the descriptor the manufacturer name is. Let's not make this complicated and just start at 0x00.
 
-iProduct: This is the same as iManufacturer except it is the index of the product name. Let's just keep counting up from here and write 0x01.
+<ins>iProduct:</ins> This is the same as iManufacturer except it is the index of the product name. Let's just keep counting up from here and write 0x01.
 
-iSerialNumber: This is the same as the last 2, except it is the index of a serial number. Let's keep counting and use 0x02.
+<ins>iSerialNumber:</ins> This is the same as the last 2, except it is the index of a serial number. Let's keep counting and use 0x02.
 
-bNumConfiguration: This is the number of configurations a USB device has. Sometimes a device will work differently when plugged in. For example, in some devices it can be powered by the USB port, but in others it prefers using its batteries. Our keyboard will work the same no matter what it is plugged into so we can use 0x01.
+<ins>bNumConfiguration:</ins> This is the number of configurations a USB device has. Sometimes a device will work differently when plugged in. For example, in some devices it can be powered by the USB port, but in others it prefers using its batteries. Our keyboard will work the same no matter what it is plugged into so we can use 0x01.
 
 The final variable should look like this.
 
@@ -215,3 +215,44 @@ The interface descriptor is the next descriptor in the configuration hierarchy. 
 | iInterface          | 1             | This is the index of the Serial Number in the String Descriptor. We will further discuss this descriptor later                      |
 
 *If you have two descriptors but only need one at a time, you can use the bAlternateSetting parameter. Think of it like changing the settings. A computer can change the descriptor needed as it sees fit. For a keyboard, we have no need for this setting so we always set it to 0x00.
+
+### HID Descriptor
+
+The HID descriptor is only used if the HID class is selected in the interface descriptor. The table is shown below.
+
+#### HID Descriptor Table
+
+As the descriptor is class specific, it is actually not shown on the beyondlogic website. The HID descriptor can be found on page 22 of the HID specifications linked in the "HID (Human Interface Devices)" section
+
+| Parameter Name      | Size  (Bytes) | Description                                                                                                                         |
+| --------------      | ------------- | -----------                                                                                                                         |
+| bLength             | 1             | The size of the descriptor, in bytes. In our case 9 bytes or 0x09                                                                   |
+| bDescriptorType     | 1             | This tells the computer what kind of descriptor this is, an HID descriptor is represented with "0x21"                               |
+| BcdHID              | 2             | The HID Specification number. In our case 1.11                                                                                      |
+| bCountryCode        | 1             | The country code of the device.                                                                                                     |
+| bNumDescriptors     | 1             | The number of report descriptors, we will get into these soon                                                                       |
+| bDescriptorType*    | 1             | The kind of descriptor that the "bNumDescriptors" parameter is referencing                                                          |
+| wDescriptorLength   | 2             | The length of the report descriptor that the "bNumDescriptors" parameter is referencing                                             |
+| BcdHID              | 2             | The HID Specification number. In our case 1.11                                                                                      |
+
+*The bDescriptorType value is a number representing what kind of descriptor. The table stating what number represents what descriptor is on page 49 of the HID specifications.
+
+The HID descriptor has two more optional parameters that we do not use. If you would like to learn more, the optional parameters are found on page 22 of the HID specifications. Remember, if you add more parameters, you will need to change the bLength parameter to match the change in size.
+
+#### HID Descriptor Code
+
+TO-DO
+
+### HID Report Descriptor
+
+Before we get into the descriptor table itself, it is important to learn what the report descriptor even is. At it's core, it describes to the computer what data is being sent, and how to read it. For example, if there is a keypad that has numbers 1-8, then the keypad should only send one byte in the data portion of each transfer. Each bit of the byte is a different number. For example, bit 1 is the number 1, bit 2 is the number 2. If the user presses down on the number 1, the first bit would become 1 instead of 0. The computer would see this, and because of the report descriptor, know that means the number 1 has been pressed. Well what if the keypad has 0-9? Well it can't send partial bytes, so it would have to send two bytes. Let's say the first byte still has the same 1-8, the byte 2 would have its first bit be the number 0, while its second be the number 9. The report descriptor would then state that the last 6 bits do not have any data so do not try to read data from them.
+
+Report descriptors are a little more difficult to write as they use what's called HID usage tables. The document detailing all usage tables can be found on the USB website [here](https://usb.org/document-library/hid-usage-tables-17) . As always, this is just for reference and should not be memorized. The usage tables consist of usage pages, which are groups of "usages". If you would like the find the left ctrl key, you would look inside the "Keyboard/Keypad Page," and then look for the "Keyboard LeftControl" usage.
+
+This can be very time consuming and one mishap could break the entire descriptor. This is why we use a tool called Waratah which stands for "What A Really Awesome Tool for Authoring HIDs." The download for Waratah can be found at [this](https://github.com/microsoft/hidtools/releases) Github repo by Microsoft. Waratah takes a little to get used to as it uses a "TOML-like hierarchal language".
+
+To use Waratah, you need to provide it a .wara file. Let's go ahead and make one. In your text editor make a new file and name it "report.wara". When defining an HID device in Waratah, we use an "applicationCollection". The "applicationCollection" is what's called a section. All sections group different things together, whether that be usage pages or usages themselves. All sections are stated with double brackets, or [[]]. So let's start our file with this:
+
+```wara
+[[applicationCollection]]
+```

@@ -1,0 +1,8 @@
+[[applicationCollection]]
+    usage = ["Generic Desktop", "Keyboard"] 
+
+    [[applicationCollection.inputReport]]
+
+        [[applicationCollection.inputReport.arrayItem]]
+            usageRange = ['Keyboard/Keypad', 'Keyboard A', 'Keyboard C']
+            count = 3
